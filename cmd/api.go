@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"time"
 
@@ -12,7 +13,6 @@ type application struct {
 	config Config
 }
 
-// mount
 func (app *application) mount() http.Handler {
 
 	r := chi.NewRouter()
@@ -21,24 +21,39 @@ func (app *application) mount() http.Handler {
 	r.Use(middleware.RequestID) // important for rate limiting
 	r.Use(middleware.RealIP)    // important for rate limiting
 	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	r.Use(middleware.Recoverer) // recover from crashes
 
 	// Set a timeout value on the request context (ctx), that will signal
 	// through ctx.Done() that the request has timed out and further
 	// processing should be stopped.
 	r.Use(middleware.Timeout(60 * time.Second))
 
-	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("hi"))
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("all good "))
 	})
 
 	return r
 
 }
 
+func (app *application) run(h http.Handler) error {
+	srv := &http.Server{
+		Addr:         app.config.addr,
+		Handler:      h,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 30 * time.Second,
+		IdleTimeout:  30 * time.Second,
+	}
+
+	log.Printf("starting server on %s", app.config.addr)
+
+	return srv.ListenAndServe()
+}
+
 type Config struct {
 	addr string
 	db   dbConfig
+	// logger
 }
 
 type dbConfig struct {
