@@ -2,7 +2,7 @@ package orders
 
 type orderItem struct {
 	ProductID int64 `json:"product_id"`
-	Quantity  int64 `json:"quantity"`
+	Quantity  int32 `json:"quantity"`
 }
 
 type createOrderItemParams struct {

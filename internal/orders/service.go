@@ -54,19 +54,23 @@ func (s *svc) PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (
 	}
 
 	for _, item := range tempOrder.Items {
+		if item.Quantity <= 0 {
+			return repo.Order{}, fmt.Errorf("quantity must be greater than 0")
+		}
+
 		product, err := qtx.FindProductByID(ctx, item.ProductID)
 		if err != nil {
 			return repo.Order{}, ErrProductNotFound
 		}
 
-		if product.Quantity < int32(item.Quantity) {
+		if product.Quantity < item.Quantity {
 			return repo.Order{}, ErrProductNoStock
 		}
 
 		_, err = qtx.CreateOrderItem(ctx, repo.CreateOrderItemParams{
 			OrderID:      order.ID,
 			ProductID:    item.ProductID,
-			Quantity:     int32(item.Quantity),
+			Quantity:     item.Quantity,
 			PriceInCents: product.PriceInCents,
 		})
 
