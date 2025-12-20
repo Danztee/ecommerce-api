@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strconv"
 
-	repo "github.com/Danztee/ecommerce-api/internal/adapters/postgresql/sqlc"
 	"github.com/Danztee/ecommerce-api/internal/json"
 	"github.com/go-chi/chi/v5"
 )
@@ -33,21 +32,21 @@ func (h *handler) ListProducts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) CreateProduct(w http.ResponseWriter, r *http.Request) {
-	var product repo.Product
-	if err := json.ReadJSON(r, &product); err != nil {
+	var tempProduct createProductParams
+	if err := json.ReadJSON(r, &tempProduct); err != nil {
 		log.Println("error reading product", err)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	product, err := h.service.CreateProduct(r.Context(), product)
+	createdProduct, err := h.service.CreateProduct(r.Context(), tempProduct)
 	if err != nil {
 		log.Println("error creating product", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	json.WriteJSON(w, http.StatusOK, product)
+	json.WriteJSON(w, http.StatusOK, createdProduct)
 }
 
 func (h *handler) FindProductByID(w http.ResponseWriter, r *http.Request) {

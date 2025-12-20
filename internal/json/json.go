@@ -11,6 +11,6 @@ func WriteJSON(w http.ResponseWriter, status int, data any) error {
 	return json.NewEncoder(w).Encode(data)
 }
 
-func ReadJSON(r *http.Request, v any) error {
-	return json.NewDecoder(r.Body).Decode(v)
+func ReadJSON(r *http.Request, data any) error {
+	return json.NewDecoder(r.Body).Decode(data)
 }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	repo "github.com/Danztee/ecommerce-api/internal/adapters/postgresql/sqlc"
+	"github.com/Danztee/ecommerce-api/internal/orders"
 	"github.com/Danztee/ecommerce-api/internal/products"
 	"github.com/go-chi/chi/middleware"
 	"github.com/go-chi/chi/v5"
@@ -37,6 +38,10 @@ func (app *application) mount() http.Handler {
 	r.Post("/products", productHandler.CreateProduct)
 	r.Get("/products/{id}", productHandler.FindProductByID)
 
+	orderService := orders.NewService(repo.New(app.db), *app.db)
+	orderHandler := orders.NewHandler(orderService)
+	r.Post("/orders", orderHandler.PlaceOrder)
+
 	return r
 
 }
@@ -54,7 +59,6 @@ func (app *application) run(h http.Handler) error {
 
 	return srv.ListenAndServe()
 }
-
 
 type application struct {
 	config Config

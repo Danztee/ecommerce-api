@@ -8,7 +8,7 @@ import (
 
 type Service interface {
 	ListProducts(ctx context.Context) ([]repo.Product, error)
-	CreateProduct(ctx context.Context, product repo.Product) (repo.Product, error)
+	CreateProduct(ctx context.Context, product createProductParams) (repo.Product, error)
 	FindProductByID(ctx context.Context, id int64) (repo.Product, error)
 }
 
@@ -28,10 +28,10 @@ func (s *svc) FindProductByID(ctx context.Context, id int64) (repo.Product, erro
 	return s.repo.FindProductByID(ctx, id)
 }
 
-func (s *svc) CreateProduct(ctx context.Context, product repo.Product) (repo.Product, error) {
+func (s *svc) CreateProduct(ctx context.Context, tempProduct createProductParams) (repo.Product, error) {
 	return s.repo.CreateProduct(ctx, repo.CreateProductParams{
-		Name:         product.Name,
-		PriceInCents: product.PriceInCents,
-		Quantity:     product.Quantity,
+		Name:         tempProduct.Name,
+		PriceInCents: tempProduct.PriceInCents,
+		Quantity:     tempProduct.Quantity,
 	})
 }
