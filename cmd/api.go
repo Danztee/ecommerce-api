@@ -5,14 +5,12 @@ import (
 	"net/http"
 	"time"
 
+	repo "github.com/Danztee/ecommerce-api/internal/adapters/postgresql/sqlc"
 	"github.com/Danztee/ecommerce-api/internal/products"
 	"github.com/go-chi/chi/middleware"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 )
-
-type application struct {
-	config Config
-}
 
 func (app *application) mount() http.Handler {
 
@@ -33,7 +31,7 @@ func (app *application) mount() http.Handler {
 		w.Write([]byte("all good "))
 	})
 
-	productService := products.NewService()
+	productService := products.NewService(repo.New(app.db))
 	productHandler := products.NewHandler(productService)
 	r.Get("/products", productHandler.ListProducts)
 
@@ -55,10 +53,15 @@ func (app *application) run(h http.Handler) error {
 	return srv.ListenAndServe()
 }
 
+
+type application struct {
+	config Config
+	db     *pgx.Conn
+}
+
 type Config struct {
 	addr string
 	db   dbConfig
-	// logger
 }
 
 type dbConfig struct {
