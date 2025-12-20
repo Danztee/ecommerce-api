@@ -10,3 +10,7 @@ func WriteJSON(w http.ResponseWriter, status int, data any) error {
 	w.WriteHeader(status)
 	return json.NewEncoder(w).Encode(data)
 }
+
+func ReadJSON(r *http.Request, v any) error {
+	return json.NewDecoder(r.Body).Decode(v)
+}
