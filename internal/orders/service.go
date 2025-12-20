@@ -15,7 +15,8 @@ var (
 )
 
 type Service interface {
-	PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (repo.Order, error)
+	PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (OrderResponse, error)
+	FindOrderByID(ctx context.Context, id int64) (OrderResponse, error)
 }
 
 type svc struct {
@@ -30,19 +31,19 @@ func NewService(repo *repo.Queries, db pgx.Conn) Service {
 	}
 }
 
-func (s *svc) PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (repo.Order, error) {
+func (s *svc) PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (OrderResponse, error) {
 
 	if tempOrder.CustomerID == 0 {
-		return repo.Order{}, fmt.Errorf("customer id is required")
+		return OrderResponse{}, fmt.Errorf("customer id is required")
 	}
 
 	if len(tempOrder.Items) == 0 {
-		return repo.Order{}, fmt.Errorf("at least one items is required")
+		return OrderResponse{}, fmt.Errorf("at least one items is required")
 	}
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return repo.Order{}, err
+		return OrderResponse{}, err
 	}
 
 	defer tx.Rollback(ctx)
@@ -50,21 +51,21 @@ func (s *svc) PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (
 
 	order, err := qtx.CreateOrder(ctx, tempOrder.CustomerID)
 	if err != nil {
-		return repo.Order{}, err
+		return OrderResponse{}, err
 	}
 
 	for _, item := range tempOrder.Items {
 		if item.Quantity <= 0 {
-			return repo.Order{}, fmt.Errorf("quantity must be greater than 0")
+			return OrderResponse{}, fmt.Errorf("quantity must be greater than 0")
 		}
 
 		product, err := qtx.FindProductByID(ctx, item.ProductID)
 		if err != nil {
-			return repo.Order{}, ErrProductNotFound
+			return OrderResponse{}, ErrProductNotFound
 		}
 
 		if product.Quantity < item.Quantity {
-			return repo.Order{}, ErrProductNoStock
+			return OrderResponse{}, ErrProductNoStock
 		}
 
 		_, err = qtx.CreateOrderItem(ctx, repo.CreateOrderItemParams{
@@ -75,12 +76,50 @@ func (s *svc) PlaceOrder(ctx context.Context, tempOrder createOrderItemParams) (
 		})
 
 		if err != nil {
-			return repo.Order{}, err
+			return OrderResponse{}, err
 		}
+
+		newQuantity := product.Quantity - item.Quantity
+		_, err = qtx.UpdateProduct(ctx, repo.UpdateProductParams{
+			ID:           product.ID,
+			Name:         product.Name,
+			PriceInCents: product.PriceInCents,
+			Quantity:     newQuantity,
+		})
+		if err != nil {
+			return OrderResponse{}, err
+		}
+	}
+
+	orderItems, err := qtx.FindOrderItemsByOrderID(ctx, order.ID)
+	if err != nil {
+		return OrderResponse{}, err
 	}
 
 	tx.Commit(ctx)
 
-	return order, nil
+	return OrderResponse{
+		Order: order,
+		Items: orderItems,
+	}, nil
+
+}
+
+func (s *svc) FindOrderByID(ctx context.Context, id int64) (OrderResponse, error) {
+
+	order, err := s.repo.FindOrderByID(ctx, id)
+	if err != nil {
+		return OrderResponse{}, err
+	}
+
+	orderItems, err := s.repo.FindOrderItemsByOrderID(ctx, id)
+	if err != nil {
+		return OrderResponse{}, err
+	}
+
+	return OrderResponse{
+		Order: order,
+		Items: orderItems,
+	}, nil
 
 }

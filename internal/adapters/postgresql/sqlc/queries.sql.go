@@ -96,6 +96,56 @@ func (q *Queries) DeleteProduct(ctx context.Context, id int64) error {
 	return err
 }
 
+const findOrderByID = `-- name: FindOrderByID :one
+SELECT id, customer_id, created_at, updated_at FROM orders
+WHERE id = $1 LIMIT 1
+`
+
+func (q *Queries) FindOrderByID(ctx context.Context, id int64) (Order, error) {
+	row := q.db.QueryRow(ctx, findOrderByID, id)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.CustomerID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const findOrderItemsByOrderID = `-- name: FindOrderItemsByOrderID :many
+SELECT id, order_id, product_id, quantity, price_in_cents, created_at, updated_at FROM order_items
+WHERE order_id = $1
+`
+
+func (q *Queries) FindOrderItemsByOrderID(ctx context.Context, orderID int64) ([]OrderItem, error) {
+	rows, err := q.db.Query(ctx, findOrderItemsByOrderID, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OrderItem
+	for rows.Next() {
+		var i OrderItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.ProductID,
+			&i.Quantity,
+			&i.PriceInCents,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findProductByID = `-- name: FindProductByID :one
 SELECT id, name, price_in_cents, quantity, created_at, updated_at FROM products
 WHERE id = $1 LIMIT 1

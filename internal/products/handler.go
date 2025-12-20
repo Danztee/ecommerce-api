@@ -67,7 +67,7 @@ func (h *handler) FindProductByID(w http.ResponseWriter, r *http.Request) {
 	product, err := h.service.FindProductByID(r.Context(), idInt)
 	if err != nil {
 		log.Println("error finding product", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 

@@ -25,7 +25,15 @@ INSERT INTO orders (customer_id)
 VALUES ($1)
 RETURNING *;
 
+-- name: FindOrderByID :one
+SELECT * FROM orders
+WHERE id = $1 LIMIT 1;
+
 -- name: CreateOrderItem :one
 INSERT INTO order_items (order_id, product_id, quantity, price_in_cents)
 VALUES ($1, $2, $3, $4)
 RETURNING *;
+
+-- name: FindOrderItemsByOrderID :many
+SELECT * FROM order_items
+WHERE order_id = $1;
